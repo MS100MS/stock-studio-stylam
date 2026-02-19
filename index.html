@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stylam Industries · Q3 FY26 Dashboard</title>
+    <!-- Font Awesome 6 (free) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <!-- Google Fonts: Inter & space for clean look -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600;14..32,700&display=swap" rel="stylesheet">
+    <!-- Chart.js for lovely sparklines -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', sans-serif;
+            transition: background-color 0.2s ease, border-color 0.2s, color 0.1s;
+        }
+
+        /* ----- theme variables ----- */
+        body.light {
+            --bg-page: #f4f7fb;
+            --bg-card: #ffffff;
+            --text-primary: #1e2a3a;
+            --text-secondary: #3e4e5e;
+            --accent-1: #6b8e7a;      /* olive green */
+            --accent-2: #4a6b8c;      /* ocean blue */
+            --accent-3: #b8b9b0;      /* ash grey */
+            --gradient-1: linear-gradient(135deg, #d4ded3, #a8c0b0);
+            --gradient-2: linear-gradient(145deg, #cbd5d0, #9eb1a5);
+            --border-light: #d6dbdf;
+            --chip-bg: #eef2f0;
+            --shadow: 0 8px 20px rgba(0,20,10,0.05);
+            --positive: #2b7a4b;
+            --negative: #b13e3e;
+        }
+
+        body.dark {
+            --bg-page: #1a1f24;
+            --bg-card: #262e36;
+            --text-primary: #f0f3f5;
+            --text-secondary: #cbd2da;
+            --accent-1: #e3b348;      /* warm yellow */
+            --accent-2: #9aa8b5;      /* grey-white */
+            --accent-3: #5f6b77;      /* medium grey */
+            --gradient-1: linear-gradient(145deg, #3a424a, #2a3139);
+            --gradient-2: linear-gradient(135deg, #4f5a65, #3b444e);
+            --border-light: #3e4853;
+            --chip-bg: #323c46;
+            --shadow: 0 10px 20px rgba(0,0,0,0.5);
+            --positive: #9fd9b0;
+            --negative: #f28b82;
+        }
+
+        body {
+            background-color: var(--bg-page);
+            color: var(--text-primary);
+            padding: 24px 16px;
+            line-height: 1.5;
+        }
+
+        .dashboard {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        /* header + toggle */
+        .top-bar {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 28px;
+        }
+        .title-section h1 {
+            font-size: 2rem;
+            font-weight: 600;
+            background: var(--gradient-1);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            letter-spacing: -0.5px;
+        }
+        .title-section .cmp {
+            font-size: 1.2rem;
+            font-weight: 500;
+            color: var(--accent-1);
+        }
+        .theme-toggle {
+            display: flex;
+            gap: 8px;
+            background: var(--bg-card);
+            padding: 6px 10px;
+            border-radius: 48px;
+            border: 1px solid var(--border-light);
+            box-shadow: var(--shadow);
+        }
+        .theme-toggle button {
+            background: transparent;
+            border: none;
+            padding: 8px 18px;
+            border-radius: 32px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            cursor: pointer;
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .theme-toggle button.active {
+            background: var(--gradient-2);
+            color: var(--bg-card);
+            box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+        }
+
+        /* card grid */
+        .grid {
+            display: grid;
+            grid-gap: 20px;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            margin-bottom: 24px;
+        }
+        .card {
+            background: var(--bg-card);
+            border-radius: 28px;
+            padding: 22px 20px;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border-light);
+            backdrop-filter: blur(2px);
+            transition: transform 0.15s;
+        }
+        .card:hover {
+            transform: scale(1.01);
+        }
+        .card-header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 14px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: var(--accent-1);
+            border-bottom: 1px dashed var(--border-light);
+            padding-bottom: 8px;
+        }
+        .metric-large {
+            font-size: 2.3rem;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+        .metric-label {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .flex-between {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .chip {
+            background: var(--chip-bg);
+            padding: 4px 12px;
+            border-radius: 30px;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+        .positive {
+            color: var(--positive);
+            font-weight: 600;
+        }
+        .negative {
+            color: var(--negative);
+        }
+        hr {
+            border: none;
+            border-top: 1px solid var(--border-light);
+            margin: 16px 0;
+        }
+        .badge {
+            background: var(--accent-1);
+            color: var(--bg-card);
+            padding: 2px 10px;
+            border-radius: 30px;
+            font-weight: 600;
+            font-size: 0.75rem;
+        }
+
+        /* table */
+        .table-responsive {
+            overflow-x: auto;
+            border-radius: 18px;
+            background: var(--bg-card);
+            padding: 8px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9rem;
+        }
+        th {
+            text-align: left;
+            padding: 14px 8px 8px 8px;
+            color: var(--accent-1);
+            font-weight: 600;
+        }
+        td {
+            padding: 8px;
+            border-bottom: 1px solid var(--border-light);
+        }
+        tr:last-child td {
+            border-bottom: none;
+        }
+
+        .flag-list {
+            list-style: none;
+        }
+        .flag-list li {
+            margin-bottom: 10px;
+            display: flex;
+            gap: 12px;
+            align-items: baseline;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 200px;
+            width: 100%;
+            margin-top: 10px;
+        }
+
+        .footer-note {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            text-align: center;
+            margin-top: 40px;
+            border-top: 1px solid var(--border-light);
+            padding-top: 20px;
+        }
+    </style>
+</head>
+<body class="dark"> <!-- default dark, but we toggle -->
+    <div class="dashboard">
+        <!-- top bar with theme switch -->
+        <div class="top-bar">
+            <div class="title-section">
+                <h1>STYLAM INDUSTRIES</h1>
+                <div class="cmp"><i class="fas fa-chart-line" style="margin-right: 8px;"></i> CMP: ₹2,234  |  TTM EPS: 82.9  |  PE: 26.9x</div>
+            </div>
+            <div class="theme-toggle" id="themeToggle">
+                <button class="active" data-theme="dark"><i class="fas fa-moon"></i> Dark</button>
+                <button data-theme="light"><i class="fas fa-sun"></i> Light</button>
+            </div>
+        </div>
+
+        <!-- key metrics grid -->
+        <div class="grid">
+            <div class="card">
+                <div class="card-header"><i class="fas fa-rupee-sign"></i> Q3 FY26 revenue</div>
+                <div class="metric-large">₹271 cr</div>
+                <div class="flex-between"><span class="metric-label">vs Q3 FY25: ₹254 cr</span> <span class="positive">+6.7%</span></div>
+                <hr>
+                <div><span class="chip">9M FY26 revenue: ₹846 cr</span> <span class="chip">FY25: ₹1025 cr</span></div>
+            </div>
+            <div class="card">
+                <div class="card-header"><i class="fas fa-coins"></i> PAT (net profit)</div>
+                <div class="metric-large">₹46 cr</div>
+                <div class="flex-between"><span class="metric-label">vs Q3 FY25: ₹30 cr</span> <span class="positive">+53%</span></div>
+                <hr>
+                <div><span class="chip">9M FY26 PAT: ₹112 cr</span> <span class="chip">FY25 PAT: ₹122 cr</span></div>
+            </div>
+            <div class="card">
+                <div class="card-header"><i class="fas fa-percent"></i> OPM / NPM</div>
+                <div class="metric-large">21% / 17%</div>
+                <div class="flex-between"><span>Op. profit ₹56 cr</span> <span class="positive">margin +300bp</span></div>
+                <hr>
+                <div><span class="chip">EBITDA margin 21%</span> <span class="chip">PAT margin 17%</span></div>
+            </div>
+            <div class="card">
+                <div class="card-header"><i class="fas fa-cubes"></i> sheets sold (Q3)</div>
+                <div class="metric-large">3.14 Mn</div>
+                <div class="flex-between"><span>Domestic 1.09 Mn</span> <span>Export 2.04 Mn</span></div>
+                <hr>
+                <div><span class="chip">capacity util. 74%</span> <span class="chip">debt‑free</span></div>
+            </div>
+        </div>
+
+        <!-- Chart + valuation row -->
+        <div class="grid" style="grid-template-columns: 2fr 1fr;">
+            <!-- chart card -->
+            <div class="card">
+                <div class="card-header"><i class="fas fa-chart-bar"></i> Quarterly sales & PAT (₹ cr) · last 5 quarters</div>
+                <div class="chart-container">
+                    <canvas id="salesChart"></canvas>
+                </div>
+                <div class="flex-between" style="margin-top: 10px;">
+                    <span class="chip">Dec'25 sales 271</span>
+                    <span class="chip">Dec'25 PAT 46</span>
+                    <span class="chip">EPS ₹27.14</span>
+                </div>
+            </div>
+            <!-- valuation & price behaviour card -->
+            <div class="card">
+                <div class="card-header"><i class="fas fa-balance-scale"></i> CMP analysis · ₹2,234</div>
+                <div style="margin-bottom: 16px;">
+                    <div class="flex-between"><span>TTM EPS (Dec'25)</span> <strong>₹82.93</strong></div>
+                    <div class="flex-between"><span>PE (TTM)</span> <strong>26.9x</strong></div>
+                    <div class="flex-between"><span>Est. FY26 EPS*</span> <strong>₹93.2</strong></div>
+                    <div class="flex-between"><span>Forward PE</span> <strong>24.0x</strong></div>
+                    <hr>
+                    <div class="flex-between"><span>Industry PE (laminate)</span> <strong>~22-28x</strong></div>
+                </div>
+                <div class="badge" style="background: var(--accent-1); width: fit-content;">VERDICT</div>
+                <p style="margin-top: 10px; font-weight: 500;">Fairly valued to <span class="positive">slight premium</span> – justified by 30%+ PAT growth, debt-free status, and capacity expansion. Next 3 months: <i class="fas fa-arrow-up"></i> positive momentum expected (strong Q3, new plant on track).</p>
+            </div>
+        </div>
+
+        <!-- financial table (last 8 quarters) -->
+        <div class="card" style="padding: 16px; overflow-x: auto;">
+            <div class="card-header"><i class="fas fa-table"></i> Quarterly performance snapshot (standalone, ₹ cr, except EPS)</div>
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr><th>Quarter</th><th>Sales</th><th>Op Profit</th><th>OPM%</th><th>Net Profit</th><th>EPS (₹)</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td>Dec'25</td><td>271</td><td>56</td><td>21%</td><td>46</td><td>27.14</td></tr>
+                        <tr><td>Sep'25</td><td>292</td><td>57</td><td>19%</td><td>37</td><td>22.03</td></tr>
+                        <tr><td>Jun'25</td><td>283</td><td>53</td><td>19%</td><td>28</td><td>16.67</td></tr>
+                        <tr><td>Mar'25</td><td>265</td><td>43</td><td>16%</td><td>29</td><td>17.09</td></tr>
+                        <tr><td>Dec'24</td><td>255</td><td>46</td><td>18%</td><td>30</td><td>17.94</td></tr>
+                        <tr><td>Sep'24</td><td>263</td><td>54</td><td>21%</td><td>34</td><td>20.12</td></tr>
+                        <tr><td>Jun'24</td><td>243</td><td>42</td><td>17%</td><td>28</td><td>16.73</td></tr>
+                        <tr><td>Mar'24</td><td>240</td><td>48</td><td>20%</td><td>38</td><td>22.16</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- two column: green flags / red flags + management guidance -->
+        <div class="grid" style="grid-template-columns: 1fr 1fr;">
+            <!-- green & red flags -->
+            <div class="card">
+                <div class="card-header"><i class="fas fa-flag-checkered"></i> Green flags</div>
+                <ul class="flag-list">
+                    <li><i class="fas fa-check-circle" style="color: var(--positive);"></i> <strong>Debt‑free since FY25</strong> (finance cost negative: -₹7cr in Q3)</li>
+                    <li><i class="fas fa-check-circle" style="color: var(--positive);"></i> Capacity expansion: new plant at Manak Tabra (third laminate unit) underway</li>
+                    <li><i class="fas fa-check-circle" style="color: var(--positive);"></i> Contribution margin ~46% consistently; OPM expanded to 21%</li>
+                    <li><i class="fas fa-check-circle" style="color: var(--positive);"></i> Global footprint: 80+ countries, Star Export House, NSF certified</li>
+                    <li><i class="fas fa-check-circle" style="color: var(--positive);"></i> Pioneer in HPL cladding & acrylic solid surfaces (first in India)</li>
+                </ul>
+                <div class="card-header" style="margin-top: 16px;"><i class="fas fa-exclamation-triangle" style="color: var(--negative);"></i> Red flags / risks</div>
+                <ul class="flag-list">
+                    <li><i class="fas fa-circle-exclamation" style="color: var(--negative);"></i> Export exposure (~67% of sheets sold) – geopolitical / currency risk</li>
+                    <li><i class="fas fa-circle-exclamation" style="color: var(--negative);"></i> Raw material price volatility (chemicals, papers) may pressure margins</li>
+                    <li><i class="fas fa-circle-exclamation" style="color: var(--negative);"></i> Competitive decorative laminate industry with pricing pressure</li>
+                </ul>
+            </div>
+            <!-- management guidance & outlook -->
+            <div class="card">
+                <div class="card-header"><i class="fas fa-bullhorn"></i> Management guidance & sincerity</div>
+                <p>“<i class="fas fa-quote-right"></i> Confident in achieving financial guidance – sustained momentum for growth.” The company has a <strong>34+ year legacy</strong>, transformed from a small laminates maker to a top‑3 Indian brand. Management’s sincerity reflected in:</p>
+                <ul style="margin: 12px 0 0 20px; color: var(--text-secondary);">
+                    <li>Zero‑debt achievement while investing in expansion.</li>
+                    <li>Consistent dividend/profitability (PAT CAGR ~20% over 3 years).</li>
+                    <li>World’s first hot‑coating press, design innovation focus.</li>
+                    <li>Strong partner network and 7 RDCs in India.</li>
+                </ul>
+                <hr>
+                <div><span class="badge">OUTLOOK NEXT 3 MONTHS</span></div>
+                <p style="margin-top: 12px;">🏭 New plant groundwork complete – will add capacity. Robust Q3 (21% OPM) and 74% utilization indicate operating leverage. Expect share price to remain <span class="positive">upward biased</span> on continued earnings delivery. Near‑term support from domestic demand and export diversification.</p>
+                <div class="flex-between" style="margin-top: 16px;">
+                    <span class="chip">#Vision2030</span>
+                    <span class="chip">target 'first choice'</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- global presence / awards / certifications summary -->
+        <div class="grid" style="grid-template-columns: repeat(auto-fit, minmax(250px,1fr));">
+            <div class="card">
+                <div class="card-header"><i class="fas fa-globe"></i> Global footprint</div>
+                <p>Export to <strong>80+ countries</strong> including USA, Canada, Germany, UAE, Australia, Japan. Recognised as Star Export House by Govt. of India.</p>
+                <div class="chip">Europe · Americas · Middle East · Asia</div>
+            </div>
+            <div class="card">
+                <div class="card-header"><i class="fas fa-award"></i> Certifications</div>
+                <ul style="margin-left: 18px;">
+                    <li>NSF International (USA) for Solid Acrylic Surfaces</li>
+                    <li>ISO 9001, GreenGuard, FSC certified</li>
+                    <li>Plastics Export Promotion Council award</li>
+                </ul>
+            </div>
+            <div class="card">
+                <div class="card-header"><i class="fas fa-building"></i> Manufacturing</div>
+                <ul style="margin-left: 18px;">
+                    <li>80 acre facility, 16 Mn sheets annual capacity</li>
+                    <li>World’s first hot‑coating press (PU+Lacquer)</li>
+                    <li>Acrylic solid surface pioneer in India</li>
+                    <li>New plant coming (Manak Tabra) – larger sizes up to 4320x1900mm</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- footer note with data source -->
+        <div class="footer-note">
+            <i class="fas fa-file-pdf"></i> Based on Stylam Industries investor presentation Q3 FY26 & standalone quarterly results. CMP ₹2234 as of 19 Feb 2026. Analysis for educational purpose.
+        </div>
+    </div>
+
+    <!-- chart init and theme toggle -->
+    <script>
+        (function() {
+            // sales & PAT data last 5 quarters (from table)
+            const quarters = ['Mar24', 'Jun24', 'Sep24', 'Dec24', 'Mar25', 'Jun25', 'Sep25', 'Dec25']; // we show last 5 for compactness
+            const salesData = [240, 243, 263, 255, 265, 283, 292, 271]; // full
+            const patData = [38, 28, 34, 30, 29, 28, 37, 46];
+            // show last 5 quarters (Sep24 to Dec25)
+            const labels = ['Sep24', 'Dec24', 'Mar25', 'Jun25', 'Sep25', 'Dec25'];
+            const salesLast6 = [263, 255, 265, 283, 292, 271];
+            const patLast6 = [34, 30, 29, 28, 37, 46];
+
+            const ctx = document.getElementById('salesChart').getContext('2d');
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        { label: 'Sales (₹ cr)', data: salesLast6, backgroundColor: '#e3b348', borderRadius: 6, yAxisID: 'y' },
+                        { label: 'PAT (₹ cr)', data: patLast6, backgroundColor: '#4a6b8c', borderRadius: 6, yAxisID: 'y1' }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { beginAtZero: true, grid: { color: 'rgba(128,128,128,0.1)' } },
+                        y1: { beginAtZero: true, position: 'right', grid: { drawOnChartArea: false } }
+                    }
+                }
+            });
+
+            // theme toggle logic
+            const toggleBtns = document.querySelectorAll('#themeToggle button');
+            const body = document.body;
+
+            function setTheme(theme) {
+                body.className = theme; // removes previous and sets new
+                toggleBtns.forEach(btn => {
+                    const btnTheme = btn.getAttribute('data-theme');
+                    if (btnTheme === theme) {
+                        btn.classList.add('active');
+                    } else {
+                        btn.classList.remove('active');
+                    }
+                });
+            }
+
+            toggleBtns.forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const theme = e.currentTarget.getAttribute('data-theme');
+                    setTheme(theme);
+                });
+            });
+
+            // initial set (dark from html class)
+            setTheme('dark');
+        })();
+    </script>
+    <!-- extra: ensure chart colors adapt to theme? not perfect but fine -->
+</body>
+</html>
